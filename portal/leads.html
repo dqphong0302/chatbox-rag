@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leads Management — Chatbot RAG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(15, 23, 42, 0.8);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .header h1 span {
+            color: #3b82f6;
+        }
+
+        .header .back {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.85rem;
+        }
+
+        .header .back:hover {
+            color: #94a3b8;
+        }
+
+        /* Auth */
+        .auth-bar {
+            max-width: 900px;
+            margin: 24px auto;
+            padding: 0 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .auth-bar input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #f1f5f9;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        .auth-bar input:focus {
+            border-color: #3b82f6;
+        }
+
+        .auth-bar button {
+            padding: 10px 20px;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.88rem;
+        }
+
+        .auth-bar button:hover {
+            background: #2563eb;
+        }
+
+        /* Stats */
+        .stats {
+            max-width: 900px;
+            margin: 16px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-card .num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .stat-card .label {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* Actions */
+        .actions {
+            max-width: 900px;
+            margin: 16px auto;
+            padding: 0 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .filter-btn {
+            padding: 6px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: #3b82f6;
+            color: #fff;
+            border-color: #3b82f6;
+        }
+
+        .export-btn {
+            margin-left: auto;
+            padding: 8px 16px;
+            background: #16a34a;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .export-btn:hover {
+            background: #15803d;
+        }
+
+        /* Table */
+        .table-wrap {
+            max-width: 900px;
+            margin: 16px auto;
+            padding: 0 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        td {
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        tr:hover td {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .status-new {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+
+        .status-contacted {
+            background: rgba(234, 179, 8, 0.15);
+            color: #fbbf24;
+        }
+
+        .status-converted {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 48px;
+            color: #475569;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 640px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .auth-bar {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <a href="/portal/" class="back">← Portal</a>
+        <h1>📋 <span>Leads</span> Management</h1>
+    </div>
+
+    <div class="auth-bar">
+        <input type="text" id="api-key-input" placeholder="Nhập API Key (pk_xxx...)" />
+        <button onclick="loadLeads()">Tải Leads</button>
+    </div>
+
+    <div class="stats" id="stats" style="display:none">
+        <div class="stat-card">
+            <div class="num" id="stat-total">0</div>
+            <div class="label">Tổng leads</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="stat-new">0</div>
+            <div class="label">Mới</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="stat-contacted">0</div>
+            <div class="label">Đã liên hệ</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="stat-converted">0</div>
+            <div class="label">Chuyển đổi</div>
+        </div>
+    </div>
+
+    <div class="actions" id="actions" style="display:none">
+        <button class="filter-btn active" onclick="filterLeads('')" data-status="">Tất cả</button>
+        <button class="filter-btn" onclick="filterLeads('new')" data-status="new">Mới</button>
+        <button class="filter-btn" onclick="filterLeads('contacted')" data-status="contacted">Đã liên hệ</button>
+        <button class="filter-btn" onclick="filterLeads('converted')" data-status="converted">Chuyển đổi</button>
+        <button class="export-btn" onclick="exportCSV()">📥 Xuất CSV</button>
+    </div>
+
+    <div class="table-wrap">
+        <table id="leads-table" style="display:none">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Họ tên</th>
+                    <th>SĐT</th>
+                    <th>Nguồn</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th>Lần truy cập</th>
+                </tr>
+            </thead>
+            <tbody id="leads-body"></tbody>
+        </table>
+        <div class="empty" id="empty-msg">Nhập API Key và nhấn "Tải Leads" để xem danh sách khách hàng.</div>
+    </div>
+
+    <script>
+        var API_KEY = '';
+        var allLeads = [];
+        var SERVER = window.location.origin;
+
+        // Auto-fill from URL param
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('key')) {
+            document.getElementById('api-key-input').value = params.get('key');
+            setTimeout(loadLeads, 300);
+        }
+
+        function loadLeads() {
+            API_KEY = document.getElementById('api-key-input').value.trim();
+            if (!API_KEY) return alert('Vui lòng nhập API Key');
+
+            fetch(SERVER + '/api/v1/leads', { headers: { 'X-API-Key': API_KEY } })
+                .then(r => r.json())
+                .then(data => {
+                    allLeads = data.leads || [];
+                    document.getElementById('stats').style.display = 'grid';
+                    document.getElementById('actions').style.display = 'flex';
+                    document.getElementById('leads-table').style.display = 'table';
+                    document.getElementById('empty-msg').style.display = allLeads.length ? 'none' : 'block';
+                    if (!allLeads.length) document.getElementById('empty-msg').textContent = 'Chưa có leads. Khách hàng sẽ xuất hiện khi họ chat qua widget.';
+                    updateStats();
+                    renderLeads(allLeads);
+                })
+                .catch(() => alert('API Key không hợp lệ hoặc server không phản hồi.'));
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = allLeads.length;
+            document.getElementById('stat-new').textContent = allLeads.filter(l => l.status === 'new').length;
+            document.getElementById('stat-contacted').textContent = allLeads.filter(l => l.status === 'contacted').length;
+            document.getElementById('stat-converted').textContent = allLeads.filter(l => l.status === 'converted').length;
+        }
+
+        function renderLeads(leads) {
+            var tbody = document.getElementById('leads-body');
+            tbody.innerHTML = leads.map(function (l, i) {
+                var statusClass = 'status-' + (l.status || 'new');
+                var date = (l.created_at || '').substring(0, 10);
+                return '<tr>' +
+                    '<td>' + (i + 1) + '</td>' +
+                    '<td><strong>' + (l.name || 'N/A') + '</strong></td>' +
+                    '<td>' + (l.phone || 'N/A') + '</td>' +
+                    '<td>' + (l.source || 'widget') + '</td>' +
+                    '<td><span class="status-badge ' + statusClass + '" onclick="cycleStatus(\'' + l.id + '\', \'' + l.status + '\')">' + statusLabel(l.status) + '</span></td>' +
+                    '<td>' + date + '</td>' +
+                    '<td>' + (l.visit_count || 1) + '</td>' +
+                    '</tr>';
+            }).join('');
+        }
+
+        function statusLabel(s) {
+            if (s === 'contacted') return '📞 Đã liên hệ';
+            if (s === 'converted') return '✅ Chuyển đổi';
+            return '🆕 Mới';
+        }
+
+        function cycleStatus(leadId, current) {
+            var next = current === 'new' ? 'contacted' : current === 'contacted' ? 'converted' : 'new';
+            fetch(SERVER + '/api/v1/leads/' + leadId + '/status?status=' + next, {
+                method: 'PUT', headers: { 'X-API-Key': API_KEY },
+            }).then(() => loadLeads());
+        }
+
+        function filterLeads(status) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.filter-btn[data-status="' + status + '"]').classList.add('active');
+            var filtered = status ? allLeads.filter(l => l.status === status) : allLeads;
+            renderLeads(filtered);
+        }
+
+        function exportCSV() {
+            fetch(SERVER + '/api/v1/leads/export', { headers: { 'X-API-Key': API_KEY } })
+                .then(r => r.text())
+                .then(csv => {
+                    var blob = new Blob([csv], { type: 'text/csv' });
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = 'leads.csv';
+                    a.click();
+                });
+        }
+    </script>
+</body>
+
+</html>

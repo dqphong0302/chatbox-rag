@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot RAG — API Portal cho Đối tác</title>
+    <meta name="description"
+        content="Cổng API Portal để tích hợp chatbot RAG tri thức doanh nghiệp vào website đối tác. Đơn giản, bảo mật, 100% local.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* === RESET & GLOBALS === */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0f1c;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-violet: #8b5cf6;
+            --accent-rose: #f43f5e;
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* === AMBIENT BACKGROUND === */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .ambient-bg .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .ambient-bg .orb-1 {
+            width: 600px;
+            height: 600px;
+            background: var(--accent-blue);
+            top: -200px;
+            right: -100px;
+        }
+
+        .ambient-bg .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--accent-violet);
+            bottom: -150px;
+            left: -100px;
+            animation-delay: -7s;
+        }
+
+        .ambient-bg .orb-3 {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-emerald);
+            top: 40%;
+            left: 50%;
+            animation-delay: -14s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(30px, -40px) scale(1.05);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) scale(0.95);
+            }
+        }
+
+        /* === CONTAINER === */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* === NAVBAR === */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .navbar-brand .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .navbar-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .navbar-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .navbar-links a:hover {
+            color: var(--text-primary);
+            background: var(--glass-bg);
+        }
+
+        .navbar-links a.primary-btn {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: white;
+        }
+
+        .navbar-links a.primary-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* === HERO === */
+        .hero {
+            text-align: center;
+            padding: 100px 0 80px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-glass);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--accent-cyan);
+            font-weight: 500;
+            margin-bottom: 28px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 24px;
+            letter-spacing: -1.5px;
+        }
+
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan), var(--accent-emerald));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-secondary);
+            max-width: 640px;
+            margin: 0 auto 40px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: white;
+            box-shadow: 0 4px 24px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-outline:hover {
+            background: var(--glass-bg);
+            border-color: var(--text-muted);
+        }
+
+        /* === FEATURES === */
+        .section {
+            padding: 80px 0;
+        }
+
+        .section-label {
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        .section-desc {
+            text-align: center;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 56px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            padding: 32px;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .feature-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .feature-icon.blue {
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .feature-icon.cyan {
+            background: rgba(6, 182, 212, 0.15);
+        }
+
+        .feature-icon.emerald {
+            background: rgba(16, 185, 129, 0.15);
+        }
+
+        .feature-icon.violet {
+            background: rgba(139, 92, 246, 0.15);
+        }
+
+        .feature-icon.rose {
+            background: rgba(244, 63, 94, 0.15);
+        }
+
+        .feature-icon.amber {
+            background: rgba(245, 158, 11, 0.15);
+        }
+
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* === CODE BLOCK === */
+        .code-section {
+            padding: 80px 0;
+        }
+
+        .code-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 0;
+        }
+
+        .code-tab {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .code-tab.active {
+            background: #1e293b;
+            color: var(--accent-cyan);
+        }
+
+        .code-block {
+            background: #1e293b;
+            border: 1px solid var(--border-glass);
+            border-radius: 0 var(--radius) var(--radius) var(--radius);
+            padding: 28px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.88rem;
+            line-height: 1.8;
+        }
+
+        .code-block .comment {
+            color: #6b7280;
+        }
+
+        .code-block .keyword {
+            color: #c084fc;
+        }
+
+        .code-block .string {
+            color: #34d399;
+        }
+
+        .code-block .func {
+            color: #60a5fa;
+        }
+
+        .code-block .url {
+            color: #fbbf24;
+        }
+
+        /* === ENDPOINTS TABLE === */
+        .endpoints-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .endpoints-table th {
+            text-align: left;
+            padding: 16px 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .endpoints-table td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-glass);
+            font-size: 0.9rem;
+        }
+
+        .endpoints-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .endpoints-table tr:hover td {
+            background: rgba(59, 130, 246, 0.04);
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .method-badge.get {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-emerald);
+        }
+
+        .method-badge.post {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+        }
+
+        .method-badge.delete {
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--accent-rose);
+        }
+
+        .endpoint-path {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+            font-size: 0.85rem;
+        }
+
+        /* === FOOTER === */
+        .footer {
+            border-top: 1px solid var(--border-glass);
+            padding: 40px 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            .hero {
+                padding: 60px 0 40px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .navbar-links {
+                display: none;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        /* === QUICK START STEPPER === */
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .step {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            padding: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+        }
+
+        .step-number {
+            min-width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .step-content h4 {
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .step-content p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .step-content code {
+            display: inline-block;
+            background: rgba(6, 182, 212, 0.1);
+            color: var(--accent-cyan);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- NAVBAR -->
+    <div class="container">
+        <nav class="navbar">
+            <a href="/" class="navbar-brand">
+                <div class="logo">🤖</div>
+                Chatbot RAG
+            </a>
+            <div class="navbar-links">
+                <a href="#features">Tính năng</a>
+                <a href="#endpoints">API</a>
+                <a href="#quickstart">Bắt đầu</a>
+                <a href="/portal/upload.html">📂 Upload</a>
+                <a href="/docs" class="primary-btn">Swagger Docs</a>
+            </div>
+        </nav>
+    </div>
+
+    <!-- HERO -->
+    <div class="container">
+        <section class="hero">
+            <div class="hero-badge">⚡ API Portal v1.0 — Sẵn sàng tích hợp</div>
+            <h1>
+                Kết nối <span class="gradient-text">Chatbot AI</span><br>
+                vào website của bạn
+            </h1>
+            <p>
+                Tích hợp chatbot tri thức doanh nghiệp vào website đối tác chỉ với 1 dòng code.
+                Hỗ trợ đa lĩnh vực — Bất động sản, Y tế, Giáo dục, Thương mại.
+            </p>
+            <div class="hero-actions">
+                <a href="/docs" class="btn btn-primary">📖 Xem API Docs</a>
+                <a href="#quickstart" class="btn btn-outline">🚀 Bắt đầu nhanh</a>
+            </div>
+        </section>
+    </div>
+
+    <!-- FEATURES -->
+    <div class="container" id="features">
+        <section class="section">
+            <div class="section-label">Tính năng</div>
+            <h2 class="section-title">Tại sao chọn Chatbot RAG?</h2>
+            <p class="section-desc">Giải pháp chatbot AI hoàn chỉnh, tối ưu cho doanh nghiệp Việt Nam.</p>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon blue">🔐</div>
+                    <h3>API Key bảo mật</h3>
+                    <p>Mỗi đối tác có API Key riêng biệt. Dữ liệu tri thức hoàn toàn tách biệt giữa các đối tác.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon cyan">⚡</div>
+                    <h3>Phản hồi tức thì</h3>
+                    <p>LLM được giữ sẵn trong RAM với keep-alive. Model được warmup khi server khởi động — không chờ
+                        load.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon emerald">🧩</div>
+                    <h3>Widget nhúng 1 dòng</h3>
+                    <p>Chỉ cần thêm 1 thẻ &lt;script&gt; — chatbox xuất hiện trên website đối tác ngay lập tức.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon violet">🏢</div>
+                    <h3>Đa lĩnh vực</h3>
+                    <p>Tự nhận diện ngành nghề (BĐS, Y tế, Giáo dục, Pháp lý...) và tùy chỉnh phong cách trả lời.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon rose">🛡️</div>
+                    <h3>Chống ảo giác</h3>
+                    <p>Strict guardrailing — chỉ trả lời từ tri thức đã nạp. Không bịa đặt thông tin.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon amber">📂</div>
+                    <h3>Đa định dạng</h3>
+                    <p>Upload PDF, DOCX, TXT, ảnh (OCR) — hệ thống tự trích xuất và lưu trữ tri thức.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ENDPOINTS -->
+    <div class="container" id="endpoints">
+        <section class="section">
+            <div class="section-label">API Endpoints</div>
+            <h2 class="section-title">REST API đơn giản</h2>
+            <p class="section-desc">Tất cả endpoint sử dụng header <code>X-API-Key</code> để xác thực.</p>
+
+            <table class="endpoints-table">
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th>Endpoint</th>
+                        <th>Mô tả</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="method-badge post">POST</span></td>
+                        <td class="endpoint-path">/api/v1/chat</td>
+                        <td>Gửi câu hỏi, nhận trả lời (JSON)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge post">POST</span></td>
+                        <td class="endpoint-path">/api/v1/chat/stream</td>
+                        <td>Chat streaming (Server-Sent Events)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge post">POST</span></td>
+                        <td class="endpoint-path">/api/v1/knowledge/upload</td>
+                        <td>Upload file tri thức</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge get">GET</span></td>
+                        <td class="endpoint-path">/api/v1/knowledge/stats</td>
+                        <td>Thống kê tri thức</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge delete">DELETE</span></td>
+                        <td class="endpoint-path">/api/v1/knowledge</td>
+                        <td>Xóa toàn bộ tri thức</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge post">POST</span></td>
+                        <td class="endpoint-path">/api/v1/partners</td>
+                        <td>Tạo đối tác mới (Admin)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="method-badge get">GET</span></td>
+                        <td class="endpoint-path">/api/v1/partners/me</td>
+                        <td>Thông tin partner hiện tại</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <!-- QUICK START -->
+    <div class="container" id="quickstart">
+        <section class="section">
+            <div class="section-label">Hướng dẫn</div>
+            <h2 class="section-title">Bắt đầu trong 3 bước</h2>
+            <p class="section-desc">Tích hợp chatbot vào website đối tác chỉ mất vài phút.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>Tạo Partner & nhận API Key</h4>
+                        <p>Admin tạo tài khoản đối tác, hệ thống cấp API Key duy nhất.</p>
+                        <code>POST /api/v1/partners → {"api_key": "pk_xxx..."}</code>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>Upload tri thức</h4>
+                        <p>Đối tác upload PDF, DOCX, TXT chứa dữ liệu doanh nghiệp.</p>
+                        <code>POST /api/v1/knowledge/upload (multipart/form-data)</code>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Nhúng Widget vào website</h4>
+                        <p>Thêm 1 dòng script — chatbox xuất hiện ngay trên website.</p>
+                        <code>&lt;script src="/portal/widget.js" data-api-key="pk_xxx"&gt;&lt;/script&gt;</code>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- CODE EXAMPLE -->
+    <div class="container">
+        <section class="code-section">
+            <div class="section-label">Ví dụ tích hợp</div>
+            <h2 class="section-title">Code mẫu</h2>
+            <p class="section-desc">Gọi API đơn giản từ JavaScript, Python, hoặc cURL.</p>
+
+            <div class="code-tabs">
+                <div class="code-tab active" onclick="showTab('js')">JavaScript</div>
+                <div class="code-tab" onclick="showTab('python')">Python</div>
+                <div class="code-tab" onclick="showTab('curl')">cURL</div>
+            </div>
+
+            <div class="code-block" id="code-js">
+                <span class="comment">// Gọi Chat API từ JavaScript</span>
+                <span class="keyword">const</span> response = <span class="keyword">await</span> <span
+                    class="func">fetch</span>(<span class="string">'/api/v1/chat'</span>, {
+                method: <span class="string">'POST'</span>,
+                headers: {
+                <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>,
+                <span class="string">'X-API-Key'</span>: <span class="string">'pk_your_api_key_here'</span>
+                },
+                body: JSON.<span class="func">stringify</span>({
+                message: <span class="string">'Dự án có những tiện ích gì?'</span>
+                })
+                });
+
+                <span class="keyword">const</span> data = <span class="keyword">await</span> response.<span
+                    class="func">json</span>();
+                console.<span class="func">log</span>(data.answer);
+            </div>
+
+            <div class="code-block" id="code-python" style="display:none;">
+                <span class="keyword">import</span> requests
+
+                response = requests.<span class="func">post</span>(
+                <span class="string">"http://localhost:8000/api/v1/chat"</span>,
+                headers={<span class="string">"X-API-Key"</span>: <span class="string">"pk_your_api_key_here"</span>},
+                json={<span class="string">"message"</span>: <span class="string">"Dự án có những tiện ích gì?"</span>}
+                )
+
+                data = response.<span class="func">json</span>()
+                <span class="func">print</span>(data[<span class="string">"answer"</span>])
+            </div>
+
+            <div class="code-block" id="code-curl" style="display:none;">
+                <span class="comment"># Chat API</span>
+                curl -X POST <span class="url">http://localhost:8000/api/v1/chat</span> \
+                -H <span class="string">"Content-Type: application/json"</span> \
+                -H <span class="string">"X-API-Key: pk_your_api_key_here"</span> \
+                -d <span class="string">'{"message": "Dự án có những tiện ích gì?"}'</span>
+
+                <span class="comment"># Upload tri thức</span>
+                curl -X POST <span class="url">http://localhost:8000/api/v1/knowledge/upload</span> \
+                -H <span class="string">"X-API-Key: pk_your_api_key_here"</span> \
+                -F <span class="string">"file=@tai_lieu.pdf"</span>
+            </div>
+        </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <p>🤖 Chatbot RAG — API Portal v1.0 &nbsp;|&nbsp; 🔒 100% Local — Dữ liệu không rời máy chủ</p>
+        </div>
+    </footer>
+
+    <script>
+        function showTab(lang) {
+            document.querySelectorAll('.code-block').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.code-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('code-' + lang).style.display = 'block';
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+
+</html>
